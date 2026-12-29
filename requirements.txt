@@ -1,3 +1,7 @@
 fastapi
 uvicorn
-python-dotenv
+skyfield==1.55
+skyfield-data==7.0.0
+sgp4>=2.25,<3
+numpy>=1.26
+scipy>=1.13

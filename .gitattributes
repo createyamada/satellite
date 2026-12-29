@@ -1,0 +1,3 @@
+*.bsp binary
+*.wasm binary
+finals2000A.all -text -diff
