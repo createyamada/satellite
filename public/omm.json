@@ -1,0 +1,117 @@
+{
+  "40298": {
+    "name": "ASNARO",
+    "omm": {
+      "OBJECT_NAME": "ASNARO",
+      "OBJECT_ID": "2014-070A",
+      "EPOCH": "2026-12-21T04:07:25.123584",
+      "MEAN_MOTION": 15.19668649,
+      "ECCENTRICITY": 0.00032684,
+      "INCLINATION": 97.3289,
+      "RA_OF_ASC_NODE": 66.0505,
+      "ARG_OF_PERICENTER": 198.5144,
+      "MEAN_ANOMALY": 161.5973,
+      "EPHEMERIS_TYPE": 0,
+      "CLASSIFICATION_TYPE": "U",
+      "NORAD_CAT_ID": 40298,
+      "ELEMENT_SET_NO": 999,
+      "REV_AT_EPOCH": 67240,
+      "BSTAR": 0.00011715194,
+      "MEAN_MOTION_DOT": 2.432e-05,
+      "MEAN_MOTION_DDOT": 0
+    },
+    "fetched": "2026-12-21T13:40:22.157298+00:00"
+  },
+  "43152": {
+    "name": "ASNARO-2",
+    "omm": {
+      "OBJECT_NAME": "ASNARO-2",
+      "OBJECT_ID": "2018-007A",
+      "EPOCH": "2026-12-21T04:20:14.885376",
+      "MEAN_MOTION": 15.22406471,
+      "ECCENTRICITY": 0.00018576,
+      "INCLINATION": 97.3979,
+      "RA_OF_ASC_NODE": 359.1899,
+      "ARG_OF_PERICENTER": 91.0533,
+      "MEAN_ANOMALY": 269.0917,
+      "EPHEMERIS_TYPE": 0,
+      "CLASSIFICATION_TYPE": "U",
+      "NORAD_CAT_ID": 43152,
+      "ELEMENT_SET_NO": 999,
+      "REV_AT_EPOCH": 49586,
+      "BSTAR": 9.7150096e-05,
+      "MEAN_MOTION_DOT": 2.175e-05,
+      "MEAN_MOTION_DDOT": 0
+    },
+    "fetched": "2026-12-21T13:40:24.758381+00:00"
+  },
+  "69979": {
+    "name": "STARLINK-38063",
+    "omm": {
+      "OBJECT_NAME": "STARLINK-38063",
+      "OBJECT_ID": "2026-159E",
+      "EPOCH": "2026-12-20T19:30:11.002176",
+      "MEAN_MOTION": 15.33445637,
+      "ECCENTRICITY": 0.00023225,
+      "INCLINATION": 97.2854,
+      "RA_OF_ASC_NODE": 195.3772,
+      "ARG_OF_PERICENTER": 87.6059,
+      "MEAN_ANOMALY": 272.5449,
+      "EPHEMERIS_TYPE": 0,
+      "CLASSIFICATION_TYPE": "U",
+      "NORAD_CAT_ID": 69979,
+      "ELEMENT_SET_NO": 999,
+      "REV_AT_EPOCH": 2644,
+      "BSTAR": 0.00016137162,
+      "MEAN_MOTION_DOT": 5.138e-05,
+      "MEAN_MOTION_DDOT": 0
+    },
+    "fetched": "2026-12-21T13:40:30.346191+00:00"
+  },
+  "69980": {
+    "name": "STARLINK-38093",
+    "omm": {
+      "OBJECT_NAME": "STARLINK-38093",
+      "OBJECT_ID": "2026-159F",
+      "EPOCH": "2026-12-20T20:17:09.643200",
+      "MEAN_MOTION": 15.33428604,
+      "ECCENTRICITY": 0.00019491,
+      "INCLINATION": 97.2839,
+      "RA_OF_ASC_NODE": 195.4883,
+      "ARG_OF_PERICENTER": 87.4621,
+      "MEAN_ANOMALY": 272.6845,
+      "EPHEMERIS_TYPE": 0,
+      "CLASSIFICATION_TYPE": "U",
+      "NORAD_CAT_ID": 69980,
+      "ELEMENT_SET_NO": 999,
+      "REV_AT_EPOCH": 2645,
+      "BSTAR": 0.00018195752,
+      "MEAN_MOTION_DOT": 5.801e-05,
+      "MEAN_MOTION_DDOT": 0
+    },
+    "fetched": "2026-12-21T13:40:33.208102+00:00"
+  },
+  "69981": {
+    "name": "STARLINK-38050",
+    "omm": {
+      "OBJECT_NAME": "STARLINK-38050",
+      "OBJECT_ID": "2026-159G",
+      "EPOCH": "2026-12-20T19:57:35.083584",
+      "MEAN_MOTION": 15.33439691,
+      "ECCENTRICITY": 0.00015388,
+      "INCLINATION": 97.2849,
+      "RA_OF_ASC_NODE": 195.3514,
+      "ARG_OF_PERICENTER": 92.9779,
+      "MEAN_ANOMALY": 267.164,
+      "EPHEMERIS_TYPE": 0,
+      "CLASSIFICATION_TYPE": "U",
+      "NORAD_CAT_ID": 69981,
+      "ELEMENT_SET_NO": 999,
+      "REV_AT_EPOCH": 2644,
+      "BSTAR": 8.2462034e-05,
+      "MEAN_MOTION_DOT": 2.588e-05,
+      "MEAN_MOTION_DDOT": 0
+    },
+    "fetched": "2026-12-21T13:40:35.147059+00:00"
+  }
+}

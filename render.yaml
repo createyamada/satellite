@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: satellite-observatory
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"

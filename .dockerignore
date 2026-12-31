@@ -1,0 +1,8 @@
+.venv
+.git
+.env
+__pycache__
+*.tmp
+**/.DS_Store
+public/sim.cpp
+public/compile.txt
