@@ -28,9 +28,13 @@
     "omm": {
       "OBJECT_NAME": "ASNARO-2",
       "OBJECT_ID": "2018-007A",
+      "CENTER_NAME": "EARTH",
+      "REF_FRAME": "TEME",
+      "TIME_SYSTEM": "UTC",
+      "MEAN_ELEMENT_THEORY": "SGP4",
       "EPOCH": "2026-12-31T07:15:50.993856",
-      "MEAN_MOTION": 15.22381411,
-      "ECCENTRICITY": 0.00015349,
+      "MEAN_MOTION": 15.223814109999998,
+      "ECCENTRICITY": 0.0001535,
       "INCLINATION": 97.3988,
       "RA_OF_ASC_NODE": 9.1504,
       "ARG_OF_PERICENTER": 82.7595,
@@ -40,12 +44,12 @@
       "NORAD_CAT_ID": 43152,
       "ELEMENT_SET_NO": 999,
       "REV_AT_EPOCH": 49740,
-      "BSTAR": 0.00025951406,
+      "BSTAR": 0.00025951,
       "MEAN_MOTION_DOT": 5.923e-05,
-      "MEAN_MOTION_DDOT": 0
+      "MEAN_MOTION_DDOT": 0.0
     },
-    "fetched": "2026-12-31T12:07:32.861187+00:00",
-    "provider": "CelesTrak"
+    "fetched": "2026-12-31T20:00:11.692733+00:00",
+    "provider": "SatNOGS"
   },
   "69979": {
     "name": "STARLINK-38063",
