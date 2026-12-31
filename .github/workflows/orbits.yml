@@ -1,0 +1,55 @@
+name: Update satellite orbits
+on:
+  schedule:
+    - cron: '23 */4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tracker.py', '.github/workflows/orbits.yml']
+
+permissions:
+  contents: write
+concurrency:
+  group: orbit-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install sgp4==2.27
+      - name: Load previous data and refresh individual satellites
+        run: |
+          if git ls-remote --exit-code origin refs/heads/orbit-data; then
+            git fetch --depth=1 origin refs/heads/orbit-data
+            git show FETCH_HEAD:omm.json > public/omm.json
+            git rev-parse FETCH_HEAD > "$RUNNER_TEMP/parent"
+          fi
+          python - <<'PY'
+          import os, tracker
+          tracker.refresh(force=True)
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as report:
+              for key, state in tracker.STATUS.items():
+                  print('-', key, state['mode'], file=report)
+                  if state['mode'] != 'direct':
+                      print(f'::warning::{key} failed to refresh')
+          if not any(s['mode']=='direct' for s in tracker.STATUS.values()):
+              raise SystemExit('All updates failed; keeping previous feed')
+          PY
+      - name: Publish only the validated JSON file
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          blob=$(git hash-object -w public/omm.json)
+          tree=$(printf '100644 blob %s\tomm.json\n' "$blob" | git mktree)
+          parent=()
+          if test -f "$RUNNER_TEMP/parent"; then
+            parent=(-p "$(cat "$RUNNER_TEMP/parent")")
+          fi
+          commit=$(git commit-tree "$tree" "${parent[@]}" -m "Refresh satellite elements")
+          git push origin "$commit:refs/heads/orbit-data"

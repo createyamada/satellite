@@ -2,9 +2,9 @@
 
 ## Render で公開
 
-[Deploy to Render](https://render.com/deploy?repo=https://github.com/createyamada/satellite/tree/codex/render-ready)
+[Deploy to Render](https://render.com/deploy?repo=https://github.com/createyamada/satellite/tree/main)
 
-Render で GitHub のリポジトリを接続し、Blueprint の内容を確認して作成します。手動の場合は New → Blueprint で `createyamada/satellite` の `codex/render-ready` ブランチと `render.yaml` を選択します。Docker、Singapore、Free、ヘルスチェック `/healthz` を設定済みです。追加の環境変数は不要です。以後の更新は手動デプロイです。
+Render で GitHub のリポジトリを接続し、Blueprint の内容を確認して作成します。手動の場合は New → Blueprint で `createyamada/satellite` の `main` ブランチと `render.yaml` を選択します。Docker、Singapore、Free、ヘルスチェック `/healthz` を設定済みです。追加の環境変数は不要です。以後の更新は手動デプロイです。
 
 Free ではアクセスがないとスリープし、その間は更新処理も停止します。再起動時は同梱データから開始し、必要に応じて公開データを再取得します。地上局の座標は計算用にサーバーへ送信されます。
 
@@ -34,10 +34,22 @@ tracker.py の単独起動も同じ FastAPI を使います（ポート8001）�
 
 - orbits.py が UTC の指定時刻を受け、Skyfield で UT1・TT、極運動を扱い、[JPL DE440s](https://ssd.jpl.nasa.gov/ftp/eph/planets/bsp/de440s.bsp) から太陽・水星・金星・地球・月の中心と、火星から海王星までの各惑星系の重心を求めます。表示は太陽中心の黄道J2000幾何座標です。月の距離・天体半径・衛星記号は表示用スケールです。sim.wasm は重力グリッド用の質量の取得に使います。
 - 惑星・衛星・地球の向きは同じAPI応答の時刻で一括更新します。衛星マーカーにマウスを合わせると、選択を変えずにその時刻の位置・速度・日照状態が表示されます。
-- tracker.py は CelesTrak の OMM JSON を4時間ごとに確認します。public/omm.json と public/tle.json から元期の新しい有効な要素を選びます。過去の全履歴はありません。対象追加は IDS に NORAD 番号を追加します。
+- tracker.py は public/omm.json と public/tle.json から元期の新しい有効な要素を選びます。過去の全履歴はありません。対象追加は IDS に NORAD 番号を追加します。
+
+## 衛星データの自動更新
+
+1. 更新用ブランチを GitHub の main にマージします。Actions → Update satellite orbits の初回実行で orbit-data ブランチに omm.json だけが作成されます。手動実行もできます。GitHub Actions の有効化と、GITHUB_TOKEN による当該ブランチへの書き込みが必要です。
+2. Render で main（またはこの修正を含むブランチ）を指定し、一度 Manual Deploy → Deploy latest commit を実行します。以後、軌道データだけの変更ではデプロイ不要です。
+3. Actions は UTC 00:23 から4時間おきに CelesTrak を確認します。通信失敗時は一度再試行し、取得不能時には SatNOGS DB のTLEを検証・変換します。過去の元期への巻き戻しを拒否し、全機の更新失敗時は配信済みデータを残します。
+4. Render は起動時と稼働中30分ごとに公開 GitHub の orbit-data を確認します。更新が4時間半以上途絶えた場合は直接取得も試し、保存済みの値を維持します。衛星の取得日時と同期経路は「全衛星の更新状況」で確認できます。取得日時と軌道要素の元期は異なります。
+
+## 時刻と精度
+
 - IERS finals2000A.all は24時間経過後に更新を試み、取得失敗時は保存済みの表を使用します。予測値を含みます。時刻指定は UTC 2000〜2099年。表の範囲外では近似表示です。
 - 標準の SGP4 は元期から±3日超で警告、±14日超で当該衛星を非表示にします。これらは表示上の目安であり精度保証ではありません。選択衛星の比較用 DOP853 は元期±3日以内で、元期の SGP4 状態を初期値に地球中心重力・J2・太陽と月の差分重力を積分します。大気抵抗・放射圧・機動は含みません。数値積分の許容誤差は実測との誤差を意味しません。
 - public/observatory.js は表示時刻とAPI更新、public/satellites.js は3D描画と衛星情報、public/app.js はシーンと操作を管理します。
+
+## テスト
 
 計算テストは次のコマンドで実行します。
 

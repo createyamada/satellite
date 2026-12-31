@@ -15,7 +15,7 @@ from skyfield.framelib import itrs, ecliptic_J2000_frame
 from skyfield.positionlib import Geocentric
 from skyfield.constants import AU_KM
 
-from tracker import CACHE, TLE, EOP, valid
+from tracker import CACHE, TLE, EOP, STATUS, valid
 
 DATA = Path(skyfield_data.__file__).parent / "data"
 EPH = load_file(str(Path(__file__).with_name("de440s.bsp")))
@@ -201,7 +201,9 @@ def snapshot(ms, target, lat, lon, height, mask, fov, numeric):
         use_solver = numeric and active and abs(age) <= 3
         item = result['satellites'][key] = dict(name='ASNARO-1' if key == '40298' else sat.name,
             epoch=sat.epoch.utc_iso(), age=age, source='OMM' if 'omm' in row else 'TLE',
-            fetched=row['fetched'], numeric=use_solver)
+            fetched=row['fetched'], numeric=use_solver,
+            provider=row.get('provider', 'CelesTrak'),
+            update=STATUS.get(key, {'mode': 'cached'}).copy())
         if abs(age) > 14:
             continue
         state = positions(sat, t, use_solver)
