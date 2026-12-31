@@ -3,6 +3,9 @@ import * as THREE from 'three';
 const $ = id => document.getElementById(id);
 const vector = ([x,y,z]) => new THREE.Vector3(x,z,-y);
 const radians = THREE.MathUtils.degToRad;
+const modes = {checking:'確認中', github:'GitHub同期', cached:'保存済み',
+  direct:'直接取得', fallback:'更新失敗・前回値', missing:'未取得'};
+const updated = row => (row.provider || 'CelesTrak')+' · '+modes[row.update?.mode || 'cached'];
 
 function line(parent, color, opacity) {
   const path = new THREE.Line(new THREE.BufferGeometry(),
@@ -126,6 +129,9 @@ export function createSatellites(earth, radius, canvas, camera, occluders) {
     earth.surface.rotation.y = 0;
     if (earth.clouds) earth.clouds.rotation.y = -(data.ms/86400000 % 25)*2*Math.PI/25;
     const keys = Object.keys(data.satellites);
+    $('updates').textContent = Object.values(data.satellites).map(row =>
+      row.name+'　'+updated(row)+'\n取得 '+row.fetched.slice(0,19)+' UTC'
+    ).join('\n');
     if (keys.join() !== $('track').dataset.ids) {
       $('track').replaceChildren(...keys.map(id => new Option(data.satellites[id].name+' · '+id,id)));
       $('track').dataset.ids = keys.join();
@@ -133,7 +139,7 @@ export function createSatellites(earth, radius, canvas, camera, occluders) {
     $('track').value = data.target || '';
     const sat = data.satellites[data.target];
     $('feed').textContent = keys.length + ' 機 · ' + (sat?.source || 'データなし') +
-      (sat?.numeric ? ' / DOP853' : ' / SGP4');
+      (sat?.numeric ? ' / DOP853' : ' / SGP4') + (sat ? '\n'+updated(sat) : '');
     for (const mesh of fleet.values()) mesh.visible = false;
     for (const [id, row] of Object.entries(data.satellites)) {
       if (!row.xyz) continue;

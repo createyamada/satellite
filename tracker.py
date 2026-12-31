@@ -24,39 +24,130 @@ def replace(path, data):
     tmp.replace(path)
 
 
-def refresh():
+INTERVAL = 4 * 3600
+FEED = "https://raw.githubusercontent.com/createyamada/satellite/orbit-data/omm.json"
+STATUS = {}
+NEXT_DIRECT = {}
+
+
+def read_json(url, timeout=12):
+    from urllib.error import HTTPError, URLError
+    for attempt in range(2):
+        try:
+            with urlopen(url, timeout=timeout) as response:
+                return json.loads(response.read(256 * 1024))
+        except HTTPError:
+            raise
+        except (TimeoutError, URLError, ConnectionError):
+            if attempt:
+                raise
+            time.sleep(3)
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def epoch(record):
+    return datetime.fromisoformat(record["omm"]["EPOCH"]).replace(tzinfo=timezone.utc).timestamp()
+
+
+def validate(number, record):
+    from math import isfinite
     from sgp4.api import Satrec
     from sgp4 import omm
 
+    model = Satrec()
+    omm.initialize(model, record["omm"])
+    error, r, v = model.sgp4(model.jdsatepoch, model.jdsatepochF)
+    fetched = datetime.fromisoformat(record["fetched"])
+    if (error or model.satnum != number or not all(map(isfinite, (*r, *v)))
+            or not isinstance(record["name"], str) or fetched.tzinfo is None
+            or fetched.timestamp() > time.time()+600 or epoch(record) > time.time()+86400):
+        raise ValueError("Invalid orbital elements")
+
+
+def direct(number, provider):
+    if provider == "CelesTrak":
+        row, = read_json(f"https://celestrak.org/NORAD/elements/gp.php?CATNR={number}&FORMAT=JSON")
+    else:
+        from sgp4.api import Satrec
+        from sgp4.exporter import export_omm
+        result, = read_json(f"https://db.satnogs.org/api/tle/?norad_cat_id={number}")
+        a, b = result["tle1"], result["tle2"]
+        if not (valid(a) and valid(b) and a.startswith(f"1 {number}") and b.startswith(f"2 {number}")):
+            raise ValueError("Invalid TLE")
+        row = export_omm(Satrec.twoline2rv(a, b), result["tle0"].removeprefix("0 ").strip())
+    return dict(name=row["OBJECT_NAME"], omm=row, fetched=now(), provider=provider)
+
+
+def refresh(*, mirror=False, force=False):
     records = json.loads(CACHE.read_text()) if CACHE.exists() else {}
+    remote = {}
+    if mirror:
+        try:
+            remote = read_json(FEED, 6)
+            if not isinstance(remote, dict):
+                raise ValueError("Invalid feed")
+        except Exception as exc:
+            print("GitHub feed unavailable:", exc, flush=True)
+            remote = {}
     for number in IDS:
         key = str(number)
         old = records.get(key)
-        if old and time.time() - datetime.fromisoformat(old["fetched"]).timestamp() < 14400:
+        status = STATUS[key] = dict(mode="checking", checked=now())
+        if key in remote:
+            try:
+                candidate = remote[key]
+                validate(number, candidate)
+                if not old or (epoch(candidate), candidate["fetched"]) >= (epoch(old), old["fetched"]):
+                    if candidate != old:
+                        records[key] = candidate
+                        replace(CACHE, json.dumps(records, indent=2, allow_nan=False).encode())
+                    old = candidate
+                    status["mode"] = "github"
+            except (KeyError, ValueError, TypeError, AttributeError, OverflowError) as exc:
+                print(number, "Rejected feed:", exc, flush=True)
+        if not force and old and time.time()-datetime.fromisoformat(old["fetched"]).timestamp() < INTERVAL+1800:
+            if status["mode"] != "github":
+                status["mode"] = "cached"
             continue
-        try:
-            url = f"https://celestrak.org/NORAD/elements/gp.php?CATNR={number}&FORMAT=JSON"
-            with urlopen(url, timeout=15) as response:
-                row, = json.load(response)
-            model = Satrec()
-            omm.initialize(model, row)
-            if model.satnum != number or model.error:
-                raise ValueError("Invalid OMM")
-            records[key] = dict(name=row["OBJECT_NAME"], omm=row,
-                                fetched=datetime.now(timezone.utc).isoformat())
-        except Exception as error:
-            print(number, error, flush=True)
-    if records:
-        replace(CACHE, json.dumps(records, indent=2).encode())
+        if not force and time.time() < NEXT_DIRECT.get(key, 0):
+            status["mode"] = "fallback" if old else "missing"
+            continue
+        NEXT_DIRECT[key] = time.time()+INTERVAL
+        for provider in ("CelesTrak", "SatNOGS"):
+            try:
+                candidate = direct(number, provider)
+                validate(number, candidate)
+                if old and epoch(candidate) < epoch(old):
+                    raise ValueError("Older epoch")
+                if time.time()-epoch(candidate) > 3*86400:
+                    raise ValueError("Stale epoch")
+            except Exception as exc:
+                print(number, provider, exc, flush=True)
+                continue
+            records[key] = candidate
+            replace(CACHE, json.dumps(records, indent=2, allow_nan=False).encode())
+            status.update(mode="direct", checked=now())
+            break
+        else:
+            status.update(mode="fallback" if old else "missing", checked=now())
     return len(records)
 
 
 def synchronize():
     from skyfield.data import iers
     from io import BytesIO
+    next_eop = 0
     while True:
         try:
-            if not EOP.exists() or time.time() - EOP.stat().st_mtime > 86400:
+            refresh(mirror=True)
+        except Exception as error:
+            print("GP", error, flush=True)
+        try:
+            if time.time() >= next_eop and (not EOP.exists() or time.time() - EOP.stat().st_mtime > 86400):
+                next_eop = time.time()+INTERVAL
                 with urlopen("https://maia.usno.navy.mil/ser7/finals2000A.all", timeout=30) as f:
                     data = f.read()
                 days = iers.parse_x_y_dut1_from_finals_all(BytesIO(data))["utc_mjd"]
@@ -64,11 +155,7 @@ def synchronize():
                     replace(EOP, data)
         except Exception as error:
             print("IERS", error, flush=True)
-        try:
-            refresh()
-        except Exception as error:
-            print("GP", error, flush=True)
-        time.sleep(14400)
+        time.sleep(1800)
 
 
 if __name__ == "__main__":
